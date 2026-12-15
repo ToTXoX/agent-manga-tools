@@ -1,4 +1,4 @@
 interface:
   display_name: "漫画钢笔绘制"
-  short_description: "用 MyPaint 从结构草稿绘制漫画、分层线稿、逐帧动画和逐笔回放"
+  short_description: "用 MyPaint 绘制漫画、分层线稿和逐帧动画，支持逐笔回放与局部改稿对照"
   default_prompt: "请用 $manga-pen 从空白画布画一件迎风展开的外套，先检查体积和受力，再输出黑白线稿和分层原稿。"

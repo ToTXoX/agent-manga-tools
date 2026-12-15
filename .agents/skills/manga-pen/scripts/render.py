@@ -209,9 +209,17 @@ def main():
     p.add_argument('output',type=Path)
     p.add_argument('--video',action='store_true')
     p.add_argument('--events',action='store_true')
+    p.add_argument('--history',type=Path,help='Shared checkpoint directory for one drawing')
+    p.add_argument('--note',default='',help='Short description of this revision')
+    p.add_argument('--focus',nargs=4,type=int,metavar=('LEFT','TOP','RIGHT','BOTTOM'),
+                   help='Compare this box in logical score coordinates')
     args=p.parse_args()
+    if not args.history and (args.note or args.focus):p.error('--note and --focus require --history')
     scene=json.loads(args.score.read_text(encoding='utf-8-sig'))
     dims,layers=compile_score(scene)
+    if args.history:
+        from pen_history import check_revision, record
+        check_revision(args.history,scene,args.focus)
     directory=args.output
     if directory.exists() and any(directory.iterdir()):p.error('Use a new or empty output directory')
     directory.mkdir(exist_ok=True,parents=True)
@@ -230,4 +238,6 @@ def main():
         data=[dict(layer=L['name'],brush=PENS[L['pen']],strokes=[dict(width=w,events=a.tolist()) for a,w in s]) for L,s in layers]
         (directory/'events.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     if args.video:movie(directory/'replay.mp4',dims,layers,masks,final)
+    if args.history:
+        print('Checkpoint:',record(args.history,scene,args.note,args.focus))
 if __name__=='__main__':main()

@@ -1,4 +1,4 @@
-"""Rebuild the two README drawing replays from their original MyPaint strokes."""
+"""Rebuild both the stroke replays and the checkpoint reviews in the README."""
 import json
 import math
 import sys
@@ -9,6 +9,7 @@ from PIL import Image, ImageChops
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / ".agents/skills/manga-pen/scripts"))
 from render import compile_score, run_layer
+from pen_history import review
 
 
 def replay(folder):
@@ -80,4 +81,6 @@ def replay(folder):
 
 if __name__ == "__main__":
     for example in ("gaze", "wire"):
-        replay(HERE / example)
+        folder = HERE / example
+        replay(folder)
+        review(folder / "history", folder / "changes.gif", folder / "drawing.png")

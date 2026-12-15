@@ -11,7 +11,7 @@
 ~~~sh
 brew install libmypaint uv
 pen="$HOME/.codex/skills/manga-pen"
-uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events
+uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events --history ./history --note "初稿"
 ~~~
 
 找不到库时，设置 `export MANGA_PEN_LIB="$(brew --prefix libmypaint)/lib/libmypaint.dylib"`。若报架构不兼容，检查 Python 和动态库是否同为 arm64 或同为 x86_64。运行时以 Python 进程架构为准。
@@ -20,7 +20,7 @@ uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmp
 
 ~~~powershell
 $pen = Join-Path $HOME '.codex/skills/manga-pen'
-uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events
+uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events --history ./history --note "初稿"
 ~~~
 
 实测 Windows x64 与 Krita 5.3.5。自动查找本机个人 Programs 和 Program Files 下的 Krita。兼容原有环境变量 MANGA_PEN_DLL，值为同架构 libmypaint.dll 完整路径。两平台均优先使用 MANGA_PEN_LIB，手动指定时请确保路径有效。不要把其他渲染器输出误称 MyPaint 笔迹。
@@ -30,6 +30,21 @@ uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmp
 macOS 优先使用苹方简体，并尝试华文黑体等系统字体。Windows 默认使用微软雅黑。可将 MANGA_PEN_FONT 设为支持中文的字体文件路径，MANGA_PEN_FONT_BOLD 可另设粗体。只提供常规字体时两种字重共用该文件。自定义字体集合使用第一个字面。仅导出 PNG、ORA 和笔画数据时无需字体。
 
 六支预设从 assets/brushes 读取，无需改用户笔刷库。五支墨笔是按用途配置的模拟笔尖。2B 来自 David Revoy 的 Brushkit，原始 .myb 文件含 CC0 声明和出处。
+
+## 记录修改与回放
+
+每幅画单独用一个历史目录。按上面对应平台设置 `$pen` 后，可在 PowerShell 或 macOS 终端执行。先保存初稿，检查预览并实际修改笔画源，再运行第二条。最后一条生成循环 GIF，需要中文字体，无需 FFmpeg。
+
+~~~sh
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" ./score.json ./v01 --history ./history --note "初稿"
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" ./score.json ./v02 --history ./history --note "收短轮廓线" --focus 20 10 100 60
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/pen_history.py" ./history ./changes.gif --expected ./v02/drawing.png
+~~~
+
+- `--history` 在渲染成功后追加可独立重绘的编号 JSON。紧接着重复渲染同一份笔画源会复用上一版。保持画布尺寸和 scale 不变。需要恢复时，把旧版如 `./history/000001.json` 直接作为 render.py 的输入，输出到新目录并沿用原历史目录。不要覆盖或删改已有记录。
+- `--focus` 填左、上、右、下四个整数，采用笔画源的逻辑坐标，示例数值要换成实际区域。省略后按画面差异自动框选，差异外框大于半幅时只展示整稿。手动框内没有变化时会提示并改用自动框选。
+- 至少需要两版。橙色表示前一版中减去的墨迹，青色表示后一版新增的墨迹，随后展示无标色的同一区域。颜色来自相邻画稿的明暗差，无法据此判断具体工具或两版之间的操作顺序。`--expected` 可选，用高清成稿核对最后一版。编码后逐帧解码核对。
+- `--video` 和 `--events` 只包含当次笔画源。修改历史只记录已保存的版本，不监听绘画软件。已有多版原稿时，按原顺序逐份渲染到同一历史目录。只有成稿时不能还原废线。
 
 ## 设计笔画源
 
