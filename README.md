@@ -18,23 +18,29 @@ codex -m gpt-6.3-astra
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
 
-## 两张独立试绘
+## 逐笔绘制过程
 
-两张原稿均从空白起稿，画幅为 2460 × 990。点击预览可查看原尺寸 PNG。笔画源与技能分目录保存，复现示例时才需要 `examples/`。
+两段 GIF 用原稿的笔画数据和 MyPaint 笔刷分段加速回放。蓝色 2B 草稿在落墨前淡出一部分，收笔后完全隐藏。压力、倾角和时序由程序模拟。点击动图可查看 2460 × 990 的高清成稿。
 
 ### 风起 · 双眼特写
 
-[![风从眼前吹过，发丝掠过上睑，双眼望向画面右侧](examples/gaze/preview.png)](examples/gaze/drawing.png)
+[![《风起》绘制过程，从蓝色眼轴和眼球结构到睫根、虹膜与发丝](examples/gaze/process.gif)](examples/gaze/drawing.png)
 
 先单看上下睑，再用两侧眼白定视线。缩图后收短虹膜下缘的排线，最后用白色丸笔从黑发里挑出几缕反光。[查看笔画源](examples/gaze/score.json)
 
 ### 线上的燕子 · 远近与留白
 
-[![一只燕子停在电线上，远处两只燕子掠过云端](examples/wire/preview.png)](examples/wire/drawing.png)
+[![《线上的燕子》绘制过程，从身体体块和抓握支点到翅膀铺黑与远景](examples/wire/process.gif)](examples/wire/drawing.png)
 
 先定两爪抓住电线的位置。翅膀顺着羽毛走向铺黑，靠几道白缝分开飞羽。远处的云线减细，留出天空。[查看笔画源](examples/wire/score.json)
 
-下方命令复现第一张。把 `examples/gaze/score.json` 换成 `examples/wire/score.json` 即可复现第二张。在 Krita 打开输出的 `drawing.ora`，可以单独显示隐藏的蓝色铅笔层。
+安装下方对应平台的依赖后，在仓库根目录运行以下命令，即可重新生成两段 GIF。脚本在编码前逐像素核对清稿与原图，并检查 GIF 解码后的末帧。
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with pillow python -B examples/replay.py
+```
+
+下方平台示例导出第一张的静态画稿和笔画事件。把 `examples/gaze/score.json` 换成 `examples/wire/score.json` 即可复现第二张。在 Krita 打开输出的 `drawing.ora`，可以单独显示隐藏的蓝色铅笔层。
 
 ## 在 macOS 上试运行
 
