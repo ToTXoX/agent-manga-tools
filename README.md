@@ -2,19 +2,15 @@
 
 [manga-pen](.agents/skills/manga-pen/SKILL.md) 是一套用代码控制 MyPaint 原生笔刷的漫画绘制技能。它从结构草稿开始，用程序模拟笔压、倾角与行笔节奏，支持黑白线稿、分层原稿、逐笔回放和逐帧动画制作。
 
-## 在 Codex 中搭配 GPT-6.3 Astra 使用
+## 在 Codex 中使用
 
-用 Codex 打开仓库。如果模型列表中有 **GPT-6.3 Astra**，选中它后在对话里调用 `$manga-pen`。使用 Codex CLI 时，也可以在仓库根目录运行以下命令。
-
-```sh
-codex -m gpt-6.3-astra
-```
+用 Codex 打开仓库，在对话里调用 `$manga-pen`。建议使用 **GPT-6.3 Astra**，也可以选择其他支持该技能的模型。
 
 建议让模型分阶段绘制。先写一组笔画，运行本地渲染器，再查看预览，按画面修正比例、遮挡和线条轻重。比如要检查一个握笔动作，可以这样说。
 
 > 用 $manga-pen 从空白画布画一只握着铅笔的手。先画掌块、指节和笔杆，渲染后检查拇指和食指有没有压住笔杆。修正接触点后再画指甲。只交付 2B 草稿，辅助线单独分层。
 
-模型负责规划笔路、写代码和观察返修。实际落笔由本地 MyPaint 引擎完成。技能没有绑定模型版本，已有的 `score.json` 可在安装好依赖后直接渲染，无需启动 Codex 或配置 OpenAI API 密钥。模型可用性见 [Codex 模型说明](https://developers.openai.com/codex/models)和 [GPT-6.3 Astra 指南](https://developers.openai.com/zh-Hans/api/docs/guides/latest-model)。
+模型负责规划笔路、写代码和观察返修。实际落笔由本地 MyPaint 引擎完成。安装好依赖后，可直接渲染已有的 `score.json`，无需启动 Codex 或配置 OpenAI API 密钥。
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
 
