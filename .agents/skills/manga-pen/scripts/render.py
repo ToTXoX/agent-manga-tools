@@ -6,12 +6,27 @@ from PIL import Image,ImageDraw,ImageChops
 from pen_core import Page,make_events,PENS
 from pen_runtime import replay_font as font
 LABELS=dict(P='2B 铅笔',G='G 笔',M='丸笔',S='镝笔',H='排线笔',B='铺墨笔')
+PENCIL='#666666'
 def compile_stroke(scene,j,L,index,row):
     width=row.get('w',L.get('w',2.5))
     rough=row.get('rough',L.get('rough',1.7 if L['pen']=='P' else .74))
     seed=scene.get('seed',73)+j*100003+index
     ev=make_events(row['d'],width,row.get('kind',L.get('kind','arc')),row.get('p'),rough,row.get('tempo',1),seed)
     return ev,width
+
+def layer_streams(scene,j,L):
+    streams=[]
+    index=0
+    for row in L['strokes']:
+        # Keep the removed stroke's seed slot so later lines don't move.
+        if row.get('erased'):
+            index+=1
+            continue
+        path=row['d']
+        for d in path.split('|') if isinstance(path,str) else [path]:
+            streams.append(compile_stroke(scene,j,L,index,dict(row,d=d)))
+            index+=1
+    return streams
 
 def compile_score(scene):
     w,h=scene['size']
@@ -21,14 +36,10 @@ def compile_score(scene):
     for j,L in enumerate(scene['layers']):
         pen=L['pen']
         if pen not in PENS:raise ValueError('Unknown pen '+pen)
-        streams=[]
-        for row in L['strokes']:
-            path=row['d']
-            for d in path.split('|') if isinstance(path,str) else [path]:
-                streams.append(compile_stroke(scene,j,L,len(streams),dict(row,d=d)))
+        streams=layer_streams(scene,j,L)
         if not streams:raise ValueError('Empty layer')
         layer=dict(L,pen=pen,name=L['name'],visible=L.get('visible',pen!='P'),
-                   color=L.get('color','#537b8e' if pen=='P' else 'black'))
+                   color=L.get('color',PENCIL if pen=='P' else 'black'))
         layers.append((layer,streams))
     if not any(L['visible'] for L,_ in layers):raise ValueError('Mark at least one layer visible, including for a pencil-only study')
     return (w,h,z),layers

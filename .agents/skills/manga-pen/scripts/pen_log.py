@@ -3,10 +3,14 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 from pen_core import Page, PENS
-from render import compile_score, compile_stroke, composite, mask, run_layer
+from render import PENCIL, compile_score, compile_stroke, composite, layer_streams, mask, run_layer
+
+
+def has_ink(layer):
+    return any(not row.get("erased") for row in layer["strokes"])
 
 
 def apply(scene, action):
@@ -17,19 +21,42 @@ def apply(scene, action):
         layer = action["layer"]
         if layer["pen"] not in PENS or any(l["name"] == layer["name"] for l in layers):
             raise ValueError("Use a known pen and a new layer name")
-        if layers and not layers[-1]["strokes"]:
+        if layers and not has_ink(layers[-1]):
             raise ValueError("Finish the current layer first")
         layers.append(dict(layer, strokes=[]))
     elif op == "stroke":
         strokes = layers[-1]["strokes"]
         row = action["stroke"]
+        if "erased" in row:
+            raise ValueError("Use erase() to remove a stroke")
         stream = compile_stroke(scene, len(layers)-1, layers[-1], len(strokes), row)
         strokes.append(row)
         return stream
+    elif op in ("replace", "erase"):
+        j = next((i for i, l in enumerate(layers) if l["name"] == action["name"]), None)
+        index = action["index"]
+        if j is None or type(index) is not int or not 0 <= index < len(layers[j]["strokes"]):
+            raise ValueError("Expected a layer name and a zero-based stroke index")
+        rows = layers[j]["strokes"]
+        if op == "erase":
+            if rows[index].get("erased") or sum(not r.get("erased") for r in rows) <= 1:
+                raise ValueError("Erase a live stroke or hide a layer with only one stroke")
+            rows[index] = {"erased": True}
+        else:
+            row = rows[index] | action["stroke"]
+            row.pop("erased", None)
+            if isinstance(row["d"], str) and "|" in row["d"]:
+                raise ValueError("Replace one stroke at a time")
+            compile_stroke(scene, j, layers[j], index, row)
+            rows[index] = row
+        return j
     elif op == "undo":
-        if not layers or not layers[-1]["strokes"]:
+        if not layers or not has_ink(layers[-1]):
             raise ValueError("No stroke to undo in the current layer")
-        layers[-1]["strokes"].pop()
+        rows = layers[-1]["strokes"]
+        while rows[-1].get("erased"):
+            rows.pop()
+        rows.pop()
     elif op == "visible":
         layer = next((l for l in layers if l["name"] == action["name"]), None)
         if layer is None or type(action["value"]) is not bool:
@@ -80,7 +107,7 @@ class PenLog:
 
     def layer(self, name, pen, **settings):
         self._add("layer", layer=dict(name=name, pen=pen, visible=True,
-                                      color="#537b8e" if pen == "P" else "black") | settings)
+                                      color=PENCIL if pen == "P" else "black") | settings)
 
     def stroke(self, d, **settings):
         for path in d.split("|") if isinstance(d, str) else [d]:
@@ -88,6 +115,12 @@ class PenLog:
 
     def undo(self):
         self._add("undo")
+
+    def replace(self, name, index, d, **settings):
+        self._add("replace", name=name, index=index, stroke=dict(d=d, **settings))
+
+    def erase(self, name, index):
+        self._add("erase", name=name, index=index)
 
     def visible(self, name, value):
         self._add("visible", name=name, value=value)
@@ -97,6 +130,36 @@ class PenLog:
 
     def drawing(self):
         return draw(self.scene)
+
+    def preview(self, *, only=None, hide=(), mirror=False, box=None, limit=800):
+        """Inspect a temporary layer selection without writing operations to the log."""
+        layers = self.scene["layers"]
+        names = {l["name"] for l in layers}
+        def selected(value):
+            result = {value} if isinstance(value, str) else set(value)
+            if result - names:
+                raise ValueError(f"Unknown layers: {result - names}")
+            return result
+        shown = selected(only) if only is not None else {l["name"] for l in layers if l["visible"]}
+        shown -= selected(hide)
+        if not shown or type(limit) is not int or limit <= 0:
+            raise ValueError("Select at least one layer and a positive preview limit")
+        # Preserve layer indices, even for hidden guides, to retain original stroke seeds.
+        w, h = self.scene["size"]
+        z = self.scene["scale"]
+        canvas = Image.new("RGB", (w*z, h*z), "white")
+        for j, layer in enumerate(layers):
+            if layer["name"] in shown:
+                streams = layer_streams(self.scene, j, layer)
+                alpha = run_layer((w, h, z), layer, streams)
+                canvas.paste(layer["color"], (0, 0, *canvas.size), alpha)
+        if box is not None:
+            x, y, right, bottom = box
+            if not (0 <= x < right <= w and 0 <= y < bottom <= h):
+                raise ValueError("Use a box within the logical canvas")
+            canvas = canvas.crop(tuple(round(v*z) for v in box))
+        canvas.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+        return ImageOps.mirror(canvas) if mirror else canvas
 
 
 def draw(scene):
@@ -136,18 +199,26 @@ def replay(path, target, width=858):
             times[-1] += action["ms"]
             return
         layer = layers[-1]
-        if op in ("layer", "undo"):
+        if op in ("replace", "erase") and stream != len(layers)-1:
+            layer = layers[stream]
+            masks[stream] = run_layer(dims, layer, layer_streams(scene, stream, layer))
+            base = composite([(l, None) for l in layers[:-1]], masks[:-1], size)
+            layer = layers[-1]
+        elif op in ("layer", "undo", "replace", "erase"):
             if page is not None:
                 page.close()
                 page = None
             page = Page(*dims, layer["pen"])
             if op == "layer":
-                custom |= layer["color"] not in ("black", "white", "#537b8e")
+                custom |= layer["color"] not in ("black", "white", PENCIL, "#537b8e")
                 streams.clear()
                 masks.append(None)
                 base = last
                 return
-            streams.pop()
+            if op == "undo":
+                streams.pop()
+            else:
+                streams[:] = layer_streams(scene, len(layers)-1, layer)
             for events, diameter in streams:
                 page.segment(events, diameter, True)
         if op == "visible":
@@ -169,7 +240,7 @@ def replay(path, target, width=858):
                 page.segment(events[start:stop], diameter, i == 0)
                 show(40)
         else:
-            show(240 if op == "undo" else 160)
+            show(240 if op in ("undo", "replace", "erase") else 160)
 
     try:
         scene = read_log(path, emit)

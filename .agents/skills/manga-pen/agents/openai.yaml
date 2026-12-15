@@ -1,4 +1,4 @@
 interface:
   display_name: "漫画钢笔绘制"
-  short_description: "用 MyPaint 绘制漫画、分层线稿和逐帧动画，逐笔记录并回放完整绘制过程"
-  default_prompt: "请用 $manga-pen 从空白画布画一件迎风展开的外套，先检查体积和受力，再输出黑白线稿和分层原稿。"
+  short_description: "用 MyPaint 练习黑白漫画人物造型、动态和表情，支持分层返修与逐笔回放"
+  default_prompt: "请用 $manga-pen 从空白画布画一个转身回望的人，先检查肩胯、支点和视线，再输出黑白线稿和分层原稿。"

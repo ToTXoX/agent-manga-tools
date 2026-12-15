@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 SCRIPTS = Path(__file__).resolve().parents[1] / ".agents/skills/manga-pen/scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -66,8 +66,66 @@ class ActionLog(unittest.TestCase):
 
     def test_example_log_rebuilds_score(self):
         examples = Path(__file__).resolve().parents[1] / "examples"
-        for name in ("pounce", "palm", "fist", "writing", "sprint", "spike"):
+        for name in ("pounce", "palm", "fist", "writing", "sprint", "spike", "pause"):
             with self.subTest(example=name):
                 folder = examples / name
                 self.assertEqual(read_log(folder / "actions.jsonl"),
                                  json.loads((folder / "score.json").read_text(encoding="utf-8")))
+
+    def test_preview_is_non_destructive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "actions.jsonl"
+            book = PenLog(path, (120, 90), scale=2)
+            book.layer("结构", "P", w=4)
+            book.stroke("15 18 L95 30")
+            draft = book.drawing()
+            self.assertEqual(len(set(channel.tobytes() for channel in draft.split())), 1)
+            book.layer("轮廓", "G", w=3)
+            book.stroke("25 55 Q43 32 97 72")
+            book.visible("结构", False)
+            raw = path.read_bytes()
+            self.assertIsNone(ImageChops.difference(draft, book.preview(only="结构")).getbbox())
+            final = book.drawing()
+            expected = ImageOps.mirror(final.crop((20, 40, 180, 160)))
+            tile = book.preview(box=(10, 20, 90, 80), mirror=True)
+            self.assertIsNone(ImageChops.difference(expected, tile).getbbox())
+            self.assertEqual(book.preview(hide="结构", limit=80).size, (80, 60))
+            for kwargs in (dict(only="不存在"), dict(hide="轮廓"), dict(box=(-1, 0, 25, 30))):
+                with self.assertRaises(ValueError):
+                    book.preview(**kwargs)
+            self.assertEqual(raw, path.read_bytes())
+            self.assertEqual(read_log(path), book.scene)
+
+    def test_revise_previous_and_current_layers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "actions.jsonl"
+            book = PenLog(path, (130, 110), scale=2)
+            book.layer("形", "G", w=4, rough=5)
+            book.stroke("10 10 L120 10|10 30 L120 30|10 50 L120 50")
+            before = book.drawing()
+            book.layer("线", "M", w=3)
+            book.stroke("10 90 L120 90")
+            prefix = path.read_bytes()
+            book.erase("形", 0)
+            book.replace("形", 1, "10 28 L120 23")
+            after = book.drawing()
+            self.assertIsNone(ImageChops.difference(before, after).crop((0, 80, 260, 120)).getbbox())
+            self.assertIsNone(ImageChops.invert(after.crop((0, 0, 260, 35))).getbbox())
+            book = PenLog(path)
+            book.stroke("10 83 L120 83")
+            book.replace("线", 0, "12 88 L110 85")
+            book.erase("线", 1)
+            book.replace("线", 1, "12 70 L110 70")
+            book.stroke("15 95 L100 95")
+            book.undo()
+            book.replace("形", 0, "16 15 L108 15")
+            self.assertTrue(path.read_bytes().startswith(prefix))
+            score, image = replay(path, path.with_suffix(".gif"), width=130)
+            self.assertEqual(score, book.scene)
+            self.assertIsNone(ImageChops.difference(image, book.drawing()).getbbox())
+            raw = path.read_bytes()
+            with self.assertRaises(ValueError):
+                book.erase("形", -1)
+            with self.assertRaises(ValueError):
+                book.replace("线", 0, "10 55 L120 55|10 40 L120 40")
+            self.assertEqual(raw, path.read_bytes())

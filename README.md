@@ -14,6 +14,18 @@
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
 
+## 黑白人物造型 · 片刻
+
+[![从坐姿骨架、胸腔和骨盆到握杯、撑手与衣褶的绘制过程](examples/pause/process.gif)](examples/pause/drawing.png)
+
+[逐步动作记录](examples/pause/actions.jsonl) · [高清成稿](examples/pause/drawing.png) · [终稿笔画源](examples/pause/score.json)
+
+全身练习先定比例、支点、胸腔与骨盆的朝向，再画四肢和衣物。头像单独推敲头部转面、眼窝和下颌。新稿用灰色铅笔起形，清稿只用黑墨和纸白。已有案例保留原来的辅助线颜色。
+
+这张练习里，手掌撑在凳面上，另一只手握着杯子。画到后期仍可以回到原图层改掉穿过手掌的凳面线。镜像、选层和局部检查只用于作画，回放里保留实际修改。
+
+[人体比例、透视与受力](.agents/skills/manga-pen/references/figure.md) · [检查和局部返修](.agents/skills/manga-pen/references/engine.md#检查和局部返修)
+
 ## 绘制过程 · 扑蝶
 
 [![从空白画布起稿，画一只伸爪扑蝶的小猫](examples/pounce/process.gif)](examples/pounce/drawing.png)
@@ -22,7 +34,7 @@
 
 从第一笔开始记录。试线、撤笔、重画和草稿层的开关按发生顺序在同一张画布上回放。笔压、倾角和速度由程序模拟，停顿按观看节奏调整。
 
-安装下方对应平台的依赖后，在仓库根目录运行以下命令，就能从动作记录重新生成 GIF、PNG 和终稿笔画源。输出目录请用新目录或空目录。
+安装下方对应平台的依赖后，在仓库根目录运行以下命令，就能从动作记录重新生成 GIF、PNG 和终稿笔画源。要重放上面的坐姿练习，把命令中的 `pounce` 换成 `pause`。输出目录请用新目录或空目录。
 
 ```sh
 uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/skills/manga-pen/scripts/pen_log.py examples/pounce/actions.jsonl ./pounce-replay
