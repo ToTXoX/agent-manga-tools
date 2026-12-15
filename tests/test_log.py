@@ -65,6 +65,9 @@ class ActionLog(unittest.TestCase):
             self.assertEqual(path.read_bytes(), start)
 
     def test_example_log_rebuilds_score(self):
-        folder = Path(__file__).resolve().parents[1] / "examples/pounce"
-        self.assertEqual(read_log(folder / "actions.jsonl"),
-                         json.loads((folder / "score.json").read_text(encoding="utf-8")))
+        examples = Path(__file__).resolve().parents[1] / "examples"
+        for name in ("pounce", "palm", "fist", "writing"):
+            with self.subTest(example=name):
+                folder = examples / name
+                self.assertEqual(read_log(folder / "actions.jsonl"),
+                                 json.loads((folder / "score.json").read_text(encoding="utf-8")))

@@ -30,6 +30,15 @@ uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/s
 
 [给自己的画记录每一步](.agents/skills/manga-pen/references/engine.md#从第一笔记录动作)
 
+## 手部练习
+
+| 张掌 | 握拳 | 握笔 |
+| :---: | :---: | :---: |
+| [![张掌绘制过程](examples/palm/process.gif)](examples/palm/drawing.png) | [![握拳绘制过程](examples/fist/process.gif)](examples/fist/drawing.png) | [![握笔绘制过程](examples/writing/process.gif)](examples/writing/drawing.png) |
+| [动作记录](examples/palm/actions.jsonl) · [终稿笔画](examples/palm/score.json) | [动作记录](examples/fist/actions.jsonl) · [终稿笔画](examples/fist/score.json) | [动作记录](examples/writing/actions.jsonl) · [终稿笔画](examples/writing/score.json) |
+
+点击动图查看高清线稿。要重放其中一张，把上方命令里的 `pounce` 换成 `palm`、`fist` 或 `writing`。
+
 ## 在 macOS 上试运行
 
 支持 Apple Silicon 和 Intel 两种库路径。安装 [Homebrew](https://brew.sh/) 后，在仓库根目录的终端运行以下命令。它会使用 [libmypaint](https://formulae.brew.sh/formula/libmypaint) 的原生画笔，无需安装 Krita。
