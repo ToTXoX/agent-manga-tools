@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from shutil import copyfile
 
 from PIL import Image, ImageChops, ImageOps
 
@@ -130,6 +131,27 @@ class PenLog:
 
     def drawing(self):
         return draw(self.scene)
+
+    def save_shape(self, directory, *, guides, lines):
+        """Save matching line and construction views plus a resumable copy of the log."""
+        target = Path(directory)
+        if target.exists():
+            raise FileExistsError(target)
+        guides = {guides} if isinstance(guides, str) else set(guides)
+        lines = {lines} if isinstance(lines, str) else set(lines)
+        if not guides or not lines or guides & lines:
+            raise ValueError("Select separate, nonempty guide and line layers")
+        selected = guides | lines
+        for layer in self.scene["layers"]:
+            if layer["name"] in selected and not has_ink(layer):
+                raise ValueError(f"Empty layer: {layer['name']}")
+        limit = max(self.scene["size"]) * self.scene["scale"]
+        overlay = self.preview(only=selected, limit=limit)
+        line = self.preview(only=lines, limit=limit)
+        target.mkdir(parents=True)
+        copyfile(self.path, target / "actions.jsonl")
+        line.save(target / "line.png")
+        overlay.save(target / "structure.png")
 
     def preview(self, *, only=None, hide=(), mirror=False, box=None, limit=800):
         """Inspect a temporary layer selection without writing operations to the log."""

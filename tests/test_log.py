@@ -13,6 +13,47 @@ from pen_log import PenLog, read_log, replay
 
 
 class ActionLog(unittest.TestCase):
+    def test_shape_rejects_empty_layer_before_creating_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            book = PenLog(Path(tmp) / "actions.jsonl", (120, 90))
+            book.layer("结构", "P")
+            book.stroke("12 40 Q45 8 95 42")
+            book.layer("轮廓", "G")
+            target = Path(tmp) / "造型"
+            with self.assertRaisesRegex(ValueError, "轮廓"):
+                book.save_shape(target, guides="结构", lines="轮廓")
+            self.assertFalse(target.exists())
+
+    def test_shape_preserves_guides_and_can_resume(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "actions.jsonl"
+            book = PenLog(path, (120, 90), scale=2)
+            book.layer("颅骨", "P", w=4)
+            book.stroke("12 40 Q45 8 95 42")
+            book.layer("脸", "G", w=3)
+            book.stroke("15 44 Q45 86 81 54")
+            book.layer("头发", "G", w=3)
+            book.stroke("9 38 Q45 2 102 41")
+            overlay = book.drawing()
+            book.visible("颅骨", False)
+            line = book.drawing()
+            before = path.read_bytes()
+            target = Path(tmp) / "造型"
+            with self.assertRaises(ValueError):
+                book.save_shape(target, guides="颅骨", lines=["颅骨", "脸"])
+            book.save_shape(target, guides="颅骨", lines=["脸", "头发"])
+            for name, expected in (("line", line), ("structure", overlay)):
+                with Image.open(target / (name + ".png")) as saved:
+                    self.assertEqual(saved.size, (240, 180))
+                    self.assertIsNone(ImageChops.difference(saved, expected).getbbox())
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(book.scene, read_log(path))
+            book.replace("头发", 0, "9 36 Q45 1 102 40")
+            with self.assertRaises(FileExistsError):
+                book.save_shape(target, guides="颅骨", lines=["脸", "头发"])
+            self.assertEqual((target / "actions.jsonl").read_bytes(), before)
+            self.assertEqual(PenLog(target / "actions.jsonl").drawing().tobytes(), line.tobytes())
+
     def test_resume_undo_redraw_and_hide(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "动作.jsonl"
