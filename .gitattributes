@@ -1,0 +1,2 @@
+# Keep original MyPaint presets byte-for-byte across platforms.
+*.myb -text

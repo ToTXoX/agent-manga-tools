@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "description": "Technical PN - light touch",
+  "comment": "Simulated technical nib, slight pressure response",
+  "group": "Manga Study",
+  "parent_brush_name": "",
+  "settings": {
+    "radius_logarithmic": {
+      "base_value": 0.09531017980432493,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            -0.18
+          ],
+          [
+            0.12,
+            -0.1
+          ],
+          [
+            0.34,
+            -0.044
+          ],
+          [
+            0.52,
+            0
+          ],
+          [
+            0.7,
+            0.04
+          ],
+          [
+            1,
+            0.085
+          ]
+        ]
+      }
+    },
+    "hardness": {
+      "base_value": 0.975,
+      "inputs": {}
+    },
+    "opaque": {
+      "base_value": 1.0,
+      "inputs": {}
+    },
+    "opaque_multiply": {
+      "base_value": 0,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            0
+          ],
+          [
+            0.025,
+            0.16
+          ],
+          [
+            0.08,
+            0.53
+          ],
+          [
+            0.26,
+            0.96
+          ],
+          [
+            0.55,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "opaque_linearize": {
+      "base_value": 0,
+      "inputs": {}
+    },
+    "color_v": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "color_h": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "color_s": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "dabs_per_actual_radius": {
+      "base_value": 3.6,
+      "inputs": {}
+    },
+    "dabs_per_basic_radius": {
+      "base_value": 0,
+      "inputs": {}
+    },
+    "anti_aliasing": {
+      "base_value": 0.55,
+      "inputs": {}
+    },
+    "slow_tracking_per_dab": {
+      "base_value": 0.1,
+      "inputs": {}
+    },
+    "elliptical_dab_angle": {
+      "base_value": 82.0,
+      "inputs": {}
+    },
+    "elliptical_dab_ratio": {
+      "base_value": 1,
+      "inputs": {}
+    }
+  }
+}

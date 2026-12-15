@@ -1,0 +1,145 @@
+{
+  "version": 3,
+  "description": "04_Hatching",
+  "comment": "Pen study 03",
+  "group": "Manga Study",
+  "parent_brush_name": "",
+  "settings": {
+    "radius_logarithmic": {
+      "base_value": 0.26236426446749106,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            -2.28
+          ],
+          [
+            0.1,
+            -1.67
+          ],
+          [
+            0.28,
+            -0.76
+          ],
+          [
+            0.43,
+            -0.24
+          ],
+          [
+            0.52,
+            0
+          ],
+          [
+            0.75,
+            0.1
+          ],
+          [
+            1,
+            0.17
+          ]
+        ]
+      }
+    },
+    "hardness": {
+      "base_value": 0.92,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            -0.06
+          ],
+          [
+            0.52,
+            0
+          ],
+          [
+            1,
+            0.03
+          ]
+        ]
+      }
+    },
+    "opaque": {
+      "base_value": 1.0,
+      "inputs": {}
+    },
+    "opaque_multiply": {
+      "base_value": 0.0,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            0
+          ],
+          [
+            0.02,
+            0.05
+          ],
+          [
+            0.095,
+            0.92
+          ],
+          [
+            0.2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "opaque_linearize": {
+      "base_value": 0.31,
+      "inputs": {}
+    },
+    "color_v": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "color_h": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "color_s": {
+      "base_value": 0.0,
+      "inputs": {}
+    },
+    "dabs_per_actual_radius": {
+      "base_value": 3.4,
+      "inputs": {}
+    },
+    "dabs_per_basic_radius": {
+      "base_value": 1.65,
+      "inputs": {}
+    },
+    "anti_aliasing": {
+      "base_value": 0.5,
+      "inputs": {}
+    },
+    "slow_tracking_per_dab": {
+      "base_value": 0.13,
+      "inputs": {}
+    },
+    "elliptical_dab_angle": {
+      "base_value": 62.0,
+      "inputs": {}
+    },
+    "elliptical_dab_ratio": {
+      "base_value": 1.06,
+      "inputs": {
+        "pressure": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.03
+          ]
+        ]
+      }
+    }
+  }
+}
