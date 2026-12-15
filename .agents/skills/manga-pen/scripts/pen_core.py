@@ -1,21 +1,14 @@
 """MyPaint native brush bridge and sampled pen motion. All coordinates in page units."""
-import os, math, random, re, ctypes as c
+import math, random, re, ctypes as c
 from pathlib import Path
 from dataclasses import dataclass
 import numpy as np
 from PIL import Image
+from pen_runtime import load_mypaint
 
 BRUSHES = Path(__file__).resolve().parent.parent/'assets'/'brushes'
 PENS = dict(P='MP_deevad_2B_pencil',G='01_G-pen',M='02_Maru',S='03_Saji',H='04_Hatching',B='05_Ink')
-def locate():
- if os.environ.get('MANGA_PEN_DLL'):
-  return Path(os.environ['MANGA_PEN_DLL']).resolve(strict=True)
- for root in (Path(os.environ['LOCALAPPDATA'])/'Programs',Path(os.environ['ProgramFiles'])):
-  for p in sorted(root.glob('krita*/bin/libmypaint.dll'),reverse=True):
-   return p
- raise FileNotFoundError('Set MANGA_PEN_DLL to the full path of Krita libmypaint.dll')
-lib=locate()
-with os.add_dll_directory(str(lib.parent)): dll=c.CDLL(str(lib))
+lib,dll=load_mypaint()
 
 def bind(name,ret,*args):
  f=getattr(dll,'mypaint_'+name);f.argtypes=args;f.restype=ret;return f

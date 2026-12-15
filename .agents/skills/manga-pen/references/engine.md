@@ -1,15 +1,33 @@
 # 代码运笔和逐笔回放
 
-## 在 Windows 运行
+## 在 macOS 和 Windows 运行
 
-从当前技能目录定位 scripts/render.py。示例用个人技能库默认路径，score.json 应为本次新写的笔画。若实际加载位置不同，使用实际路径。工作目录切到本次作品目录。渲染器支持 Python 3.12、NumPy、Pillow 和 Krita 附带的 libmypaint.dll。回放另用 imageio-ffmpeg、微软雅黑。可用 uv 临时提供 Python 依赖，无需任何作品工程或其中的虚拟环境。
+从当前技能目录定位 scripts/render.py。示例用个人技能库默认路径，仓库内的技能位于 .agents/skills/manga-pen。按实际加载位置调整路径，在本次作品目录运行。score.json 应为本次新写的笔画。需要 Python 3.12、NumPy、Pillow 和原生 libmypaint。视频回放另用 imageio-ffmpeg 和中文字体。已有这些依赖时可直接运行 python。
+
+### macOS
+
+使用 Homebrew 安装原生库和 uv。脚本按 Python 的架构优先查找 Apple Silicon 或 Intel 的 Homebrew 安装，也检查 HOMEBREW_PREFIX 和 Krita.app 的 Contents/Frameworks。使用 Homebrew 的 libmypaint 时无需安装 Krita。
+
+~~~sh
+brew install libmypaint uv
+pen="$HOME/.codex/skills/manga-pen"
+uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events
+~~~
+
+找不到库时，设置 `export MANGA_PEN_LIB="$(brew --prefix libmypaint)/lib/libmypaint.dylib"`。若报架构不兼容，检查 Python 和动态库是否同为 arm64 或同为 x86_64。运行时以 Python 进程架构为准。
+
+### Windows
 
 ~~~powershell
 $pen = Join-Path $HOME '.codex/skills/manga-pen'
 uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events
 ~~~
 
-已有这些依赖时可直接运行 python。实测 Windows x64 与 Krita 5.3.5。自动查找本机个人 Programs 和 Program Files 下的 Krita，必要时仅在当前进程设置环境变量 MANGA_PEN_DLL，指向已安装的同架构 libmypaint.dll 完整路径。有多份 Krita 时优先选择已验证过的版本。若缺少原生运行库，先确认可用的 Krita 安装。不要把其他渲染器输出误称 MyPaint 笔迹。
+实测 Windows x64 与 Krita 5.3.5。自动查找本机个人 Programs 和 Program Files 下的 Krita。兼容原有环境变量 MANGA_PEN_DLL，值为同架构 libmypaint.dll 完整路径。两平台均优先使用 MANGA_PEN_LIB，手动指定时请确保路径有效。不要把其他渲染器输出误称 MyPaint 笔迹。
+
+### 回放字体与笔刷
+
+macOS 优先使用苹方简体，并尝试华文黑体等系统字体。Windows 默认使用微软雅黑。可将 MANGA_PEN_FONT 设为支持中文的字体文件路径，MANGA_PEN_FONT_BOLD 可另设粗体。只提供常规字体时两种字重共用该文件。自定义字体集合使用第一个字面。仅导出 PNG、ORA 和笔画数据时无需字体。
 
 六支预设从 assets/brushes 读取，无需改用户笔刷库。五支墨笔是按用途配置的模拟笔尖。2B 来自 David Revoy 的 Brushkit，原始 .myb 文件含 CC0 声明和出处。
 

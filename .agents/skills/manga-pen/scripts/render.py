@@ -1,10 +1,10 @@
 """Render a pen score. PNG, ORA, optional chaptered-by-layer visual replay."""
 import argparse,io,json,shutil,textwrap,zipfile
-from functools import lru_cache
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from PIL import Image,ImageDraw,ImageFont,ImageChops
+from PIL import Image,ImageDraw,ImageChops
 from pen_core import Page,make_events,PENS
+from pen_runtime import replay_font as font
 LABELS=dict(P='2B 铅笔',G='G 笔',M='丸笔',S='镝笔',H='排线笔',B='铺墨笔')
 def compile_score(scene):
     w,h=scene['size']
@@ -106,11 +106,11 @@ def ora(path,layers,masks,final):
             if l.get('visibility')=='visible':flat.alpha_composite(Image.open(io.BytesIO(z.read(l.get('src')))))
         if ImageChops.difference(flat.convert('RGB'),final).getbbox():raise RuntimeError('ORA mismatch')
 
-@lru_cache(None)
-def font(n,bold=False):
-    return ImageFont.truetype('msyhbd.ttc' if bold else 'msyh.ttc',n)
 def movie(path,dims,layers,masks,final):
     import imageio_ffmpeg as ff
+    # Resolve both weights before opening the encoder.
+    font(32)
+    font(34,True)
     writer=ff.write_frames(str(path),(1920,1080),fps=30,codec='libx264',pix_fmt_in='rgb24',pix_fmt_out='yuv420p',
        quality=None,macro_block_size=1,output_params=['-crf','16','-preset','veryfast','-movflags','+faststart'])
     writer.send(None)

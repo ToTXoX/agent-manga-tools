@@ -10,6 +10,26 @@
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
 
+## 在 macOS 上试运行
+
+支持 Apple Silicon 和 Intel 两种库路径。安装 [Homebrew](https://brew.sh/) 后，在仓库根目录的终端运行以下命令。它会使用 [libmypaint](https://formulae.brew.sh/formula/libmypaint) 的原生画笔，无需安装 Krita。
+
+```sh
+brew install libmypaint uv
+pen="$PWD/.agents/skills/manga-pen"
+demo="$(mktemp -d)"
+sed -n '/^~~~json$/,/^~~~$/p' "$pen/references/engine.md" | sed '1d;$d' > "$demo/score.json"
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" "$demo/score.json" "$demo/out" --events
+open "$demo/out"
+```
+
+若未自动找到库，先运行 `export MANGA_PEN_LIB="$(brew --prefix libmypaint)/lib/libmypaint.dylib"`，再重新运行渲染命令。若提示架构不兼容，用以下命令核对 Python 和动态库的架构。Apple Silicon 上通过 Rosetta 运行的 x86_64 Python 需要 x86_64 库。
+
+```sh
+uv run --no-project --python 3.12 python -c 'import platform; print(platform.machine())'
+file -L "$(brew --prefix libmypaint)/lib/libmypaint.dylib"
+```
+
 ## 在 Windows 上试运行
 
 渲染需要 Python 3.12、NumPy、Pillow 和 Krita 附带的 `libmypaint.dll`。下方示例用 [uv](https://docs.astral.sh/uv/) 提供 Python 环境。若脚本找不到 Krita，可将环境变量 `MANGA_PEN_DLL` 设为该 DLL 的完整路径。
@@ -25,7 +45,17 @@ uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scr
 Get-ChildItem -LiteralPath "$demo/out"
 ```
 
-输出包括预览图、高清 PNG、可在 Krita 编辑的 ORA、笔画源和采样事件。需要作画过程视频时，在 `python` 前增加 `--with imageio-ffmpeg`，在命令末尾加 `--video`，并确保系统已安装微软雅黑。每次渲染请使用新目录或空目录。
+## 输出与验证
+
+两个平台均输出预览图、高清 PNG、可在 Krita 编辑的 ORA、笔画源和采样事件。每次渲染请使用新目录或空目录。
+
+需要作画过程视频时，在渲染命令的 `python -B` 前增加 `--with imageio-ffmpeg`，末尾加 `--video`。macOS 优先使用苹方简体，Windows 默认使用微软雅黑。也可设置 `MANGA_PEN_FONT` 和 `MANGA_PEN_FONT_BOLD`，分别指向支持中文的常规和粗体字体文件。
+
+安装上述原生依赖后，在仓库根目录运行下列命令，可测试动态库查找、9 支笔刷、分层稿合成和回放视频解码。
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python -B -m unittest discover -s tests -v
+```
 
 ## 绘制指南
 
