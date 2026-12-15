@@ -6,6 +6,13 @@ from PIL import Image,ImageDraw,ImageChops
 from pen_core import Page,make_events,PENS
 from pen_runtime import replay_font as font
 LABELS=dict(P='2B 铅笔',G='G 笔',M='丸笔',S='镝笔',H='排线笔',B='铺墨笔')
+def compile_stroke(scene,j,L,index,row):
+    width=row.get('w',L.get('w',2.5))
+    rough=row.get('rough',L.get('rough',1.7 if L['pen']=='P' else .74))
+    seed=scene.get('seed',73)+j*100003+index
+    ev=make_events(row['d'],width,row.get('kind',L.get('kind','arc')),row.get('p'),rough,row.get('tempo',1),seed)
+    return ev,width
+
 def compile_score(scene):
     w,h=scene['size']
     z=scene.get('scale',3)
@@ -17,12 +24,8 @@ def compile_score(scene):
         streams=[]
         for row in L['strokes']:
             path=row['d']
-            width=row.get('w',L.get('w',2.5))
-            rough=row.get('rough',L.get('rough',1.7 if pen=='P' else .74))
             for d in path.split('|') if isinstance(path,str) else [path]:
-                seed=scene.get('seed',73)+j*100003+len(streams)
-                ev=make_events(d,width,row.get('kind',L.get('kind','arc')),row.get('p'),rough,row.get('tempo',1),seed)
-                streams.append((ev,width))
+                streams.append(compile_stroke(scene,j,L,len(streams),dict(row,d=d)))
         if not streams:raise ValueError('Empty layer')
         layer=dict(L,pen=pen,name=L['name'],visible=L.get('visible',pen!='P'),
                    color=L.get('color','#537b8e' if pen=='P' else 'black'))

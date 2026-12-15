@@ -18,45 +18,21 @@ codex -m gpt-6.3-astra
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
 
-## 绘制过程与局部改稿
+## 绘制过程 · 扑蝶
 
-每张画有两段 GIF。**逐笔回放**用终稿保留的笔画和 MyPaint 笔刷加速重绘，压力、倾角和时序由程序模拟。点击逐笔回放可看高清成稿。**改稿对照**用当时保存的各版笔画源重绘，先框出位置，再左右放大。左图用橙色标出减去的墨迹，右图用青色标出新增的墨迹，随后去掉标色，方便检查线条。
+[![从空白画布起稿，画一只伸爪扑蝶的小猫](examples/pounce/process.gif)](examples/pounce/drawing.png)
 
-### 风起 · 双眼特写
+[逐步动作记录](examples/pounce/actions.jsonl) · [高清成稿](examples/pounce/drawing.png) · [终稿笔画源](examples/pounce/score.json)
 
-[![《风起》绘制过程，从蓝色眼轴和眼球结构到睫根、虹膜与发丝](examples/gaze/process.gif)](examples/gaze/drawing.png)
+从第一笔开始记录。试线、撤笔、重画和草稿层的开关按发生顺序在同一张画布上回放。笔压、倾角和速度由程序模拟，停顿按观看节奏调整。
 
-**第 4 → 5 版**　看左眼瞳孔下方。虹膜排线从每眼 43 笔减到 35 笔，长线收短，虹膜下缘留出了更多白色。[查看 6 版原稿](examples/gaze/history/) · [终稿笔画源](examples/gaze/score.json)
-
-![《风起》改稿对照，放大虹膜下缘的排线](examples/gaze/changes.gif)
-
-### 线上的燕子 · 远近与留白
-
-[![《线上的燕子》绘制过程，从身体体块和抓握支点到翅膀铺黑与远景](examples/wire/process.gif)](examples/wire/drawing.png)
-
-**第 4 → 5 版**　头顶横贯眼睛上方的白弧收短。**第 6 → 7 版**　云的轮廓变细，云底排线减轻。[查看 7 版原稿](examples/wire/history/) · [终稿笔画源](examples/wire/score.json)
-
-![《线上的燕子》改稿对照，放大头顶白线和远处云层](examples/wire/changes.gif)
-
-安装下方对应平台的依赖后，在仓库根目录运行以下命令，即可重新生成四段 GIF。脚本逐像素核对清稿与原图，解码检查逐笔回放的末帧和改稿对照的每一帧。
+安装下方对应平台的依赖后，在仓库根目录运行以下命令，就能从动作记录重新生成 GIF、PNG 和终稿笔画源。输出目录请用新目录或空目录。
 
 ```sh
-uv run --no-project --python 3.12 --with numpy --with pillow python -B examples/replay.py
+uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/skills/manga-pen/scripts/pen_log.py examples/pounce/actions.jsonl ./pounce-replay
 ```
 
-下方平台示例导出第一张的静态画稿和笔画事件。把 `examples/gaze/score.json` 换成 `examples/wire/score.json` 即可复现第二张。在 Krita 打开输出的 `drawing.ora`，可以单独显示隐藏的蓝色铅笔层。
-
-### 在自己的画里保留修改过程
-
-从初稿开始，每次运行 `render.py` 时给同一张画传入相同的 `--history ./history`，每版使用新的输出目录。局部改线前后各渲染一次。修改后可加 `--note "收短线尾"` 和 `--focus 左 上 右 下`，用笔画源坐标指定对照范围。省略范围时自动查找局部差异。
-
-保存至少两版后，运行以下命令。每个编号 JSON 都能单独用作 `render.py` 的输入。[查看完整命令与恢复旧稿的方法](.agents/skills/manga-pen/references/engine.md#记录修改与回放)
-
-```sh
-uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/skills/manga-pen/scripts/pen_history.py ./history ./changes.gif
-```
-
-对照只显示已保存的状态。两版之间未保存的试线、橡皮路径和撤销顺序无法从终稿推断。
+[给自己的画记录每一步](.agents/skills/manga-pen/references/engine.md#从第一笔记录动作)
 
 ## 在 macOS 上试运行
 
@@ -66,7 +42,7 @@ uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/s
 brew install libmypaint uv
 pen="$PWD/.agents/skills/manga-pen"
 demo="$(mktemp -d)"
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/gaze/score.json "$demo/out" --events
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/pounce/score.json "$demo/out" --events
 open "$demo/out"
 ```
 
@@ -86,7 +62,7 @@ file -L "$(brew --prefix libmypaint)/lib/libmypaint.dylib"
 ```powershell
 $pen = Resolve-Path '.agents/skills/manga-pen'
 $demo = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("manga-pen-" + [guid]::NewGuid()))
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/gaze/score.json "$demo/out" --events
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/pounce/score.json "$demo/out" --events
 Get-ChildItem -LiteralPath "$demo/out"
 ```
 
@@ -94,7 +70,7 @@ Get-ChildItem -LiteralPath "$demo/out"
 
 两个平台均输出预览图、高清 PNG、可在 Krita 编辑的 ORA、笔画源和采样事件。每次渲染请使用新目录或空目录。
 
-需要作画过程视频时，在渲染命令的 `python -B` 前增加 `--with imageio-ffmpeg`，末尾加 `--video`。macOS 优先使用苹方简体，Windows 默认使用微软雅黑。也可设置 `MANGA_PEN_FONT` 和 `MANGA_PEN_FONT_BOLD`，分别指向支持中文的常规和粗体字体文件。
+只需要终稿的逐层演示视频时，在渲染命令的 `python -B` 前增加 `--with imageio-ffmpeg`，末尾加 `--video`。macOS 优先使用苹方简体，Windows 默认使用微软雅黑。也可设置 `MANGA_PEN_FONT` 和 `MANGA_PEN_FONT_BOLD`，分别指向支持中文的常规和粗体字体文件。
 
 安装上述原生依赖后，在仓库根目录运行下列命令，可测试动态库查找、9 支笔刷、分层稿合成和回放视频解码。
 

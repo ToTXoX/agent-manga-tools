@@ -2,7 +2,7 @@
 
 ## 在 macOS 和 Windows 运行
 
-从当前技能目录定位 scripts/render.py。示例用个人技能库默认路径，仓库内的技能位于 .agents/skills/manga-pen。按实际加载位置调整路径，在本次作品目录运行。score.json 应为本次新写的笔画。需要 Python 3.12、NumPy、Pillow 和原生 libmypaint。视频回放另用 imageio-ffmpeg 和中文字体。已有这些依赖时可直接运行 python。
+从当前技能的 scripts 目录加载工具。示例用个人技能库默认路径，仓库内的技能位于 .agents/skills/manga-pen。按实际加载位置调整路径，在本次作品目录运行。新画先设置下方路径，接着按[从第一笔记录动作](#从第一笔记录动作)起稿。已有 score.json 时可直接运行 render.py。需要 Python 3.12、NumPy、Pillow 和原生 libmypaint。逐层 MP4 演示另用 imageio-ffmpeg 和中文字体。
 
 ### macOS
 
@@ -11,7 +11,7 @@
 ~~~sh
 brew install libmypaint uv
 pen="$HOME/.codex/skills/manga-pen"
-uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events --history ./history --note "初稿"
+export PYTHONPATH="$pen/scripts${PYTHONPATH:+:$PYTHONPATH}"
 ~~~
 
 找不到库时，设置 `export MANGA_PEN_LIB="$(brew --prefix libmypaint)/lib/libmypaint.dylib"`。若报架构不兼容，检查 Python 和动态库是否同为 arm64 或同为 x86_64。运行时以 Python 进程架构为准。
@@ -20,7 +20,7 @@ uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmp
 
 ~~~powershell
 $pen = Join-Path $HOME '.codex/skills/manga-pen'
-uv run --no-project --python 3.12 --with numpy --with pillow --with imageio-ffmpeg python "$pen/scripts/render.py" ./score.json ./draft-v1 --events --history ./history --note "初稿"
+$env:PYTHONPATH = "$pen/scripts;$env:PYTHONPATH"
 ~~~
 
 实测 Windows x64 与 Krita 5.3.5。自动查找本机个人 Programs 和 Program Files 下的 Krita。兼容原有环境变量 MANGA_PEN_DLL，值为同架构 libmypaint.dll 完整路径。两平台均优先使用 MANGA_PEN_LIB，手动指定时请确保路径有效。不要把其他渲染器输出误称 MyPaint 笔迹。
@@ -31,20 +31,49 @@ macOS 优先使用苹方简体，并尝试华文黑体等系统字体。Windows 
 
 六支预设从 assets/brushes 读取，无需改用户笔刷库。五支墨笔是按用途配置的模拟笔尖。2B 来自 David Revoy 的 Brushkit，原始 .myb 文件含 CC0 声明和出处。
 
-## 记录修改与回放
+## 从第一笔记录动作
 
-每幅画单独用一个历史目录。按上面对应平台设置 `$pen` 后，可在 PowerShell 或 macOS 终端执行。先保存初稿，检查预览并实际修改笔画源，再运行第二条。最后一条生成循环 GIF，需要中文字体，无需 FFmpeg。
+新画用 `PenLog`。把技能的 scripts 目录加入 Python 的模块搜索路径，在作品目录运行。每个动作执行时立即追加到 `actions.jsonl`。一条路径里的 `|` 会拆成独立笔画。开新画布时传尺寸，已有同名文件会拒绝覆盖。
 
-~~~sh
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" ./score.json ./v01 --history ./history --note "初稿"
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" ./score.json ./v02 --history ./history --note "收短轮廓线" --focus 20 10 100 60
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/pen_history.py" ./history ./changes.gif --expected ./v02/drawing.png
+~~~python
+from pen_log import PenLog
+
+book = PenLog("actions.jsonl", (360, 220))
+book.layer("草稿", "P", w=3)
+book.stroke("30 180 Q148 15 330 110")
+book.drawing().save("draft.png")
 ~~~
 
-- `--history` 在渲染成功后追加可独立重绘的编号 JSON。紧接着重复渲染同一份笔画源会复用上一版。保持画布尺寸和 scale 不变。需要恢复时，把旧版如 `./history/000001.json` 直接作为 render.py 的输入，输出到新目录并沿用原历史目录。不要覆盖或删改已有记录。
-- `--focus` 填左、上、右、下四个整数，采用笔画源的逻辑坐标，示例数值要换成实际区域。省略后按画面差异自动框选，差异外框大于半幅时只展示整稿。手动框内没有变化时会提示并改用自动框选。
-- 至少需要两版。橙色表示前一版中减去的墨迹，青色表示后一版新增的墨迹，随后展示无标色的同一区域。颜色来自相邻画稿的明暗差，无法据此判断具体工具或两版之间的操作顺序。`--expected` 可选，用高清成稿核对最后一版。编码后逐帧解码核对。
-- `--video` 和 `--events` 只包含当次笔画源。修改历史只记录已保存的版本，不监听绘画软件。已有多版原稿时，按原顺序逐份渲染到同一历史目录。只有成稿时不能还原废线。
+打开预览，观察后续画。新进程用同一路径恢复，不再传尺寸。下面示范如何收回当前层最后一笔，重新落笔，然后隐藏辅助层。根据实际观察决定是否改线。
+
+~~~python
+from pen_log import PenLog
+
+book = PenLog("actions.jsonl")
+book.layer("墨线", "G", w=4)
+book.stroke("30 180 Q148 15 330 110")
+book.pause(600)
+book.undo()
+book.stroke("30 180 C92 86 180 36 298 92")
+book.visible("草稿", False)
+book.drawing().save("ink.png")
+~~~
+
+只交付画稿时可用 `json.dumps(book.scene, ensure_ascii=False)` 将当前状态写入 UTF-8 的 score.json。按需运行以下命令导出分层稿和采样事件。
+
+~~~sh
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" ./score.json ./draft-v1 --events
+~~~
+
+用前文的 `$pen` 路径执行以下命令。输出目录须为空或不存在。GIF 无需字体或 FFmpeg。
+
+~~~sh
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/pen_log.py" ./actions.jsonl ./replay
+~~~
+
+- 保留 `actions.jsonl` 和输出的 `process.gif`、`drawing.png`、`score.json`。用终稿的 score.json 可继续导出 ORA。回放按笔画路径、压力参数、固定种子和笔刷重新生成采样，保留被撤销的笔画。播放有变速，`pause` 用毫秒。
+- 各层用不同的名字。新层默认可见。每层至少留一笔再开下一层。要局部修整墨线，可以新建白笔层并实际画出覆盖笔迹。只记录通过此接口执行的动作，不监听外部软件。
+- 如果只有旧版 `score.json`，可用 `render.py` 静态渲染。旧的 `--history` 只保存各版快照，`--video` 和 `--events` 只包含当次笔画源。它们都无法还原未记录的撤笔。
 
 ## 设计笔画源
 
