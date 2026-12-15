@@ -2,13 +2,39 @@
 
 [manga-pen](.agents/skills/manga-pen/SKILL.md) 是一套用代码控制 MyPaint 原生笔刷的漫画绘制技能。它从结构草稿开始，用程序模拟笔压、倾角与行笔节奏，支持黑白线稿、分层原稿、逐笔回放和逐帧动画制作。
 
-## 在 Codex 中使用
+## 在 Codex 中搭配 GPT-6.3 Astra 使用
 
-用 Codex 打开仓库，在对话中调用 `$manga-pen`。例如可以这样开始一张新稿。
+用 Codex 打开仓库。如果模型列表中有 **GPT-6.3 Astra**，选中它后在对话里调用 `$manga-pen`。使用 Codex CLI 时，也可以在仓库根目录运行以下命令。
 
-> 用 $manga-pen 从空白画布画一只握着铅笔的手。先画掌块、指节和笔杆，检查指腹接触点。只交付 2B 草稿，辅助线单独分层。
+```sh
+codex -m gpt-6.3-astra
+```
+
+建议让模型分阶段绘制。先写一组笔画，运行本地渲染器，再查看预览，按画面修正比例、遮挡和线条轻重。比如要检查一个握笔动作，可以这样说。
+
+> 用 $manga-pen 从空白画布画一只握着铅笔的手。先画掌块、指节和笔杆，渲染后检查拇指和食指有没有压住笔杆。修正接触点后再画指甲。只交付 2B 草稿，辅助线单独分层。
+
+模型负责规划笔路、写代码和观察返修。实际落笔由本地 MyPaint 引擎完成。技能没有绑定模型版本，已有的 `score.json` 可在安装好依赖后直接渲染，无需启动 Codex 或配置 OpenAI API 密钥。模型可用性见 [Codex 模型说明](https://developers.openai.com/codex/models)和 [GPT-6.3 Astra 指南](https://developers.openai.com/zh-Hans/api/docs/guides/latest-model)。
 
 要在其他项目中使用，可将整个 [manga-pen 目录](.agents/skills/manga-pen/)复制到个人技能目录 `~/.codex/skills/`。已有同名技能时先核对版本。
+
+## 两张独立试绘
+
+两张原稿均从空白起稿，画幅为 2460 × 990。点击预览可查看原尺寸 PNG。笔画源与技能分目录保存，复现示例时才需要 `examples/`。
+
+### 风起 · 双眼特写
+
+[![风从眼前吹过，发丝掠过上睑，双眼望向画面右侧](examples/gaze/preview.png)](examples/gaze/drawing.png)
+
+先单看上下睑，再用两侧眼白定视线。缩图后收短虹膜下缘的排线，最后用白色丸笔从黑发里挑出几缕反光。[查看笔画源](examples/gaze/score.json)
+
+### 线上的燕子 · 远近与留白
+
+[![一只燕子停在电线上，远处两只燕子掠过云端](examples/wire/preview.png)](examples/wire/drawing.png)
+
+先定两爪抓住电线的位置。翅膀顺着羽毛走向铺黑，靠几道白缝分开飞羽。远处的云线减细，留出天空。[查看笔画源](examples/wire/score.json)
+
+下方命令复现第一张。把 `examples/gaze/score.json` 换成 `examples/wire/score.json` 即可复现第二张。在 Krita 打开输出的 `drawing.ora`，可以单独显示隐藏的蓝色铅笔层。
 
 ## 在 macOS 上试运行
 
@@ -18,8 +44,7 @@
 brew install libmypaint uv
 pen="$PWD/.agents/skills/manga-pen"
 demo="$(mktemp -d)"
-sed -n '/^~~~json$/,/^~~~$/p' "$pen/references/engine.md" | sed '1d;$d' > "$demo/score.json"
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" "$demo/score.json" "$demo/out" --events
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/gaze/score.json "$demo/out" --events
 open "$demo/out"
 ```
 
@@ -34,14 +59,12 @@ file -L "$(brew --prefix libmypaint)/lib/libmypaint.dylib"
 
 渲染需要 Python 3.12、NumPy、Pillow 和 Krita 附带的 `libmypaint.dll`。下方示例用 [uv](https://docs.astral.sh/uv/) 提供 Python 环境。若脚本找不到 Krita，可将环境变量 `MANGA_PEN_DLL` 设为该 DLL 的完整路径。
 
-在仓库根目录打开 PowerShell，运行以下命令。它从技能文档中读取示例笔画，在临时目录生成一次独立的测试稿。
+在仓库根目录打开 PowerShell，运行以下命令，在临时目录生成独立的测试稿。
 
 ```powershell
 $pen = Resolve-Path '.agents/skills/manga-pen'
 $demo = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("manga-pen-" + [guid]::NewGuid()))
-$doc = Get-Content -LiteralPath "$pen/references/engine.md" -Encoding UTF8 -Raw
-($doc -split '~~~json', 2)[1].Split('~')[0].Trim() | Set-Content -LiteralPath "$demo/score.json" -Encoding UTF8
-uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" "$demo/score.json" "$demo/out" --events
+uv run --no-project --python 3.12 --with numpy --with pillow python -B "$pen/scripts/render.py" examples/gaze/score.json "$demo/out" --events
 Get-ChildItem -LiteralPath "$demo/out"
 ```
 
