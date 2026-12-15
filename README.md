@@ -30,6 +30,15 @@ uv run --no-project --python 3.12 --with numpy --with pillow python -B .agents/s
 
 [给自己的画记录每一步](.agents/skills/manga-pen/references/engine.md#从第一笔记录动作)
 
+## 全身动态练习
+
+| 男性 · 短跑起步 | 女性 · 腾空扣球 |
+| :---: | :---: |
+| [![短跑起步绘制过程](examples/sprint/process.gif)](examples/sprint/drawing.png) | [![腾空扣球绘制过程](examples/spike/process.gif)](examples/spike/drawing.png) |
+| [动作记录](examples/sprint/actions.jsonl) · [终稿笔画](examples/sprint/score.json) | [动作记录](examples/spike/actions.jsonl) · [终稿笔画](examples/spike/score.json) |
+
+点击动图查看高清线稿。要重新生成绘制过程，把上方命令里的 `pounce` 换成 `sprint` 或 `spike`。
+
 ## 手部练习
 
 | 张掌 | 握拳 | 握笔 |

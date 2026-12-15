@@ -66,7 +66,7 @@ class ActionLog(unittest.TestCase):
 
     def test_example_log_rebuilds_score(self):
         examples = Path(__file__).resolve().parents[1] / "examples"
-        for name in ("pounce", "palm", "fist", "writing"):
+        for name in ("pounce", "palm", "fist", "writing", "sprint", "spike"):
             with self.subTest(example=name):
                 folder = examples / name
                 self.assertEqual(read_log(folder / "actions.jsonl"),
